@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Go Green Score — Dashboard</title>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root{
+      --bg:#f5f8f6;
+      --card:#ffffff;
+      --muted:#64748b;
+      --accent:#16a34a; /* green */
+      --accent-2:#0ea5a4; /* teal */
+      --danger:#ef4444;
+      --glass: rgba(255,255,255,0.6);
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      background:linear-gradient(180deg,#f0fbf5, var(--bg));
+      color:#0f172a;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+    .container{
+      max-width:1200px;
+      margin:28px auto;
+      padding:20px;
+    }
+    header{
+      display:flex;
+      justify-content:space-between;
+      gap:16px;
+      align-items:center;
+      margin-bottom:18px;
+    }
+    .brand{
+      display:flex;
+      gap:12px;
+      align-items:center;
+    }
+    .logo{
+      width:56px;height:56px;border-radius:10px;
+      background:linear-gradient(135deg,#10b981,#059669);
+      display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px;
+      box-shadow:0 6px 18px rgba(6,95,70,0.12);
+    }
+    h1{margin:0;font-size:20px}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+
+    /* Cards row */
+    .cards{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:14px;
+      margin-bottom:20px;
+    }
+    .tile{
+      background:var(--card);
+      border-radius:12px;
+      padding:16px;
+      box-shadow:0 6px 20px rgba(14,30,37,0.06);
+      cursor:pointer;
+      transition:transform .18s ease, box-shadow .18s ease;
+    }
+    .tile:hover{transform:translateY(-6px); box-shadow:0 14px 30px rgba(12,36,18,0.08);}
+    .tile h3{margin:6px 0 0 0;font-size:15px}
+    .tile p{margin:6px 0 0 0;color:var(--muted);font-size:13px}
+
+    main{
+      display:grid;
+      grid-template-columns: 1fr 380px;
+      gap:16px;
+      align-items:start;
+    }
+
+    /* Main panel */
+    .panel{
+      background:var(--card);
+      border-radius:12px;padding:18px;
+      box-shadow:0 6px 20px rgba(14,30,37,0.06);
+    }
+    .panel h2{margin:0 0 14px 0;font-size:18px}
+    .row{display:flex;gap:12px;flex-wrap:wrap}
+    .score-card{
+      flex:1 1 140px;
+      background:linear-gradient(180deg, rgba(16,163,82,0.06), rgba(16,163,82,0.02));
+      border-radius:10px;padding:12px;
+      min-width:140px;
+      display:flex;flex-direction:column;gap:8px;
+    }
+    .score-card small{color:var(--muted);font-size:12px}
+    .big-score{
+      font-weight:700;font-size:22px;color:var(--accent);
+    }
+
+    /* mini map */
+    .mini-map{
+      height:260px;border-radius:10px;background:linear-gradient(180deg,#e6faf0,#f6fff8);padding:12px;
+      display:flex;flex-direction:column;gap:10px;justify-content:center;align-items:center;
+    }
+    .map-canvas{
+      width:100%;height:160px;background:linear-gradient(90deg,#eaf8f2,#fff);border-radius:8px;position:relative;padding:12px;
+    }
+    .dot{
+      position:absolute;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:11px;
+      box-shadow:0 6px 12px rgba(8,90,55,0.12);
+      transform:translate(-50%,-50%);
+      cursor:pointer;
+    }
+    .dot:hover{transform:translate(-50%,-50%) scale(1.08)}
+
+    /* right column */
+    aside .panel{position:sticky;top:24px}
+    .leaderboard{display:flex;flex-direction:column;gap:8px}
+    .leader-item{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;background:linear-gradient(90deg, #fff, #fbfffc);}
+
+    /* industry table */
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;text-align:left;font-size:13px}
+    tr:nth-child(even){background:rgba(0,0,0,0.02)}
+    .badge{padding:6px 8px;border-radius:999px;font-weight:600;font-size:12px;color:#fff}
+
+    .badge.green{background:var(--accent)}
+    .badge.yellow{background:#f59e0b}
+    .badge.red{background:var(--danger)}
+
+    /* individual form */
+    .form-row{display:flex;gap:8px;align-items:center}
+    .input, select{padding:10px;border-radius:8px;border:1px solid #e6eef0;flex:1}
+    .btn{background:var(--accent);color:#fff;padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:600}
+    .muted{color:var(--muted);font-size:13px}
+
+    /* responsive */
+    @media (max-width:1000px){
+      .cards{grid-template-columns:repeat(1,1fr)}
+      main{grid-template-columns:1fr}
+      aside{order:2}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">GGS</div>
+        <div>
+          <h1>Go Green Score</h1>
+          <p class="lead">Unified sustainability dashboard — Cities · Industries · Individuals</p>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div class="muted">Demo data · Local prototype</div>
+        <button id="resetBtn" class="btn" style="background:linear-gradient(90deg,var(--accent),var(--accent-2))">Reset</button>
+      </div>
+    </header>
+
+    <!-- top tiles -->
+    <section class="cards" aria-label="navigation">
+      <div class="tile" data-view="city" onclick="router('city')">
+        <div style="display:flex;align-items:center;gap:12px">
+          <svg width="40" height="40" viewBox="0 0 24 24"><path fill="#10b981" d="M3 13h4V6H3v7zm6 0h4V3h-4v10zm6 0h4V10h-4v3z"/></svg>
+          <div>
+            <h3>Cities Dashboard</h3>
+            <p>Track GGS across cities & districts</p>
+          </div>
+        </div>
+      </div>
+      <div class="tile" data-view="industry" onclick="router('industry')">
+        <div style="display:flex;align-items:center;gap:12px">
+          <svg width="40" height="40" viewBox="0 0 24 24"><path fill="#0ea5a4" d="M4 22h16V8l-4 3-4-3-4 3-4-3v14z"/></svg>
+          <div>
+            <h3>Industry Dashboard</h3>
+            <p>Compare companies & sectors</p>
+          </div>
+        </div>
+      </div>
+      <div class="tile" data-view="individual" onclick="router('individual')">
+        <div style="display:flex;align-items:center;gap:12px">
+          <svg width="40" height="40" viewBox="0 0 24 24"><path fill="#60a5fa" d="M12 12a5 5 0 100-10 5 5 0 000 10zm-9 9a9 9 0 0118 0H3z"/></svg>
+          <div>
+            <h3>Individual</h3>
+            <p>Estimate your personal carbon footprint</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <main>
+      <!-- left main -->
+      <section id="mainPanel" class="panel">
+        <!-- content injected by JS -->
+      </section>
+
+      <!-- right column -->
+      <aside>
+        <div class="panel">
+          <h3 style="margin-bottom:8px">Quick Stats</h3>
+          <div style="display:flex;gap:12px;margin-bottom:12px">
+            <div style="flex:1">
+              <div class="muted">Average GGS (cities)</div>
+              <div class="big-score" id="avgGgs">--</div>
+            </div>
+            <div style="flex:1">
+              <div class="muted">Top Sector</div>
+              <div class="big-score" id="topSector">--</div>
+            </div>
+          </div>
+
+          <hr style="border:none;border-top:1px dashed #eef6ef;margin:10px 0"/>
+
+          <h4 style="margin:6px 0">Top Cities</h4>
+          <div class="leaderboard" id="leaderboard">
+            <!-- items -->
+          </div>
+
+          <hr style="border:none;border-top:1px dashed #eef6ef;margin:12px 0"/>
+
+          <h4 style="margin:6px 0">Notes</h4>
+          <p class="muted" style="font-size:13px">Scores are normalized 0–100. Carbon & Energy Mix have higher impact by default. This demo uses synthetic data — connect actual APIs to make it real.</p>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    /***** Sample data *****/
+    const sampleData = {
+      cities: [
+        { id:'cityA', name:'Pimpri-Chinchwad', coords:[30,30], components:{carbon:65, energy:70, waste:55, water:60, practices:50}, history: genHistory(63.25) },
+        { id:'cityB', name:'Pune', coords:[60,40], components:{carbon:50, energy:60, waste:60, water:55, practices:60}, history: genHistory(55.75) },
+        { id:'cityC', name:'Mumbai', coords:[40,80], components:{carbon:70, energy:80, waste:65, water:70, practices:65}, history: genHistory(71.75) },
+        { id:'cityD', name:'Nagpur', coords:[80,20], components:{carbon:45, energy:50, waste:40, water:46, practices:35}, history: genHistory(43) },
+        { id:'cityE', name:'Nashik', coords:[20,70], components:{carbon:58, energy:62, waste:50, water:48, practices:55}, history: genHistory(54) }
+      ],
+      industries: [
+        { name:'AquaCem Cement', sector:'Cement', energyEfficiency:55, emission:65, wasteReuse:30, waterRecycle:20 },
+        { name:'GreenPower Ltd', sector:'Power', energyEfficiency:78, emission:40, wasteReuse:55, waterRecycle:60 },
+        { name:'SiliconSoft', sector:'IT', energyEfficiency:85, emission:25, wasteReuse:70, waterRecycle:50 },
+        { name:'SteelWorks', sector:'Steel', energyEfficiency:48, emission:75, wasteReuse:35, waterRecycle:25 },
+        { name:'TextileCo', sector:'Textiles', energyEfficiency:60, emission:50, wasteReuse:45, waterRecycle:40 }
+      ],
+      individuals: [
+        // optional seed
+      ]
+    };
+
+    function genHistory(center){
+      // generate 12 months variations around center
+      let arr=[];
+      for(let i=11;i>=0;i--){
+        let noise = Math.round((Math.random()-0.5)*8);
+        arr.push(Math.min(100, Math.max(20, Math.round(center + noise))));
+      }
+      return arr;
+    }
+
+    // weights config (can be changed easily)
+    const WEIGHTS = { carbon:0.35, energy:0.25, waste:0.15, water:0.15, practices:0.10 };
+
+    /***** Router *****/
+    function router(view){
+      if(view==='city') renderCityDashboard();
+      else if(view==='industry') renderIndustryDashboard();
+      else if(view==='individual') renderIndividualDashboard();
+      // update selected tile styles (simple)
+      document.querySelectorAll('.tile').forEach(t => t.style.boxShadow='');
+    }
+
+    /***** Utility: compute GGS from components *****/
+    function computeGGS(components){
+      // components: {carbon, energy, waste, water, practices} - all 0-100
+      let score = components.carbon * WEIGHTS.carbon
+                + components.energy * WEIGHTS.energy
+                + components.waste * WEIGHTS.waste
+                + components.water * WEIGHTS.water
+                + components.practices * WEIGHTS.practices;
+      return Math.round(score*100)/100;
+    }
+
+    /***** Initial Quick Stats & Leaderboard *****/
+    function updateQuickStats(){
+      const avg = Math.round(sampleData.cities.reduce((s,c)=>s+computeGGS(c.components),0)/sampleData.cities.length*100)/100;
+      document.getElementById('avgGgs').innerText = avg;
+      // top sector guess based on industries average energyEfficiency
+      const sectorAverages = {};
+      sampleData.industries.forEach(i=>{
+        sectorAverages[i.sector] = sectorAverages[i.sector] || { sum:0, n:0 };
+        sectorAverages[i.sector].sum += (i.energyEfficiency + (100 - i.emission))/2;
+        sectorAverages[i.sector].n++;
+      });
+      let top = Object.entries(sectorAverages).map(([k,v])=>({k,score:v.sum/v.n})).sort((a,b)=>b.score-a.score)[0];
+      document.getElementById('topSector').innerText = top ? top.k : '—';
+
+      // leaderboard
+      const board = sampleData.cities.map(c=>({name:c.name, ggs:computeGGS(c.components)})).sort((a,b)=>b.ggs-a.ggs);
+      const lb = document.getElementById('leaderboard');
+      lb.innerHTML = '';
+      board.slice(0,5).forEach((it, idx)=>{
+        const el = document.createElement('div');
+        el.className='leader-item';
+        el.innerHTML = `<div style="display:flex;gap:10px;align-items:center"><div style="width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg, rgba(16,163,82,0.12), rgba(16,163,82,0.02));display:flex;align-items:center;justify-content:center;font-weight:700">${idx+1}</div><div><strong style="font-size:13px">${it.name}</strong><div class="muted" style="font-size:12px">GGS ${it.ggs}</div></div></div><div style="font-weight:700;color:${it.ggs>70?'var(--accent)':'#111'}">${it.ggs}</div>`;
+        lb.appendChild(el);
+      });
+    }
+
+    /***** Render City Dashboard *****/
+    let cityTrendChart = null;
+    function renderCityDashboard(){
+      const main = document.getElementById('mainPanel');
+      main.innerHTML = `
+        <h2>City Dashboard</h2>
+        <div class="row" style="margin-bottom:12px">
+          <div class="score-card">
+            <small>Selected City</small>
+            <div id="selectedCityName" class="big-score">Select a city</div>
+            <div class="muted" id="selectedCityGGS">GGS —</div>
+          </div>
+          <div class="score-card">
+            <small>Carbon</small>
+            <div id="selCarbon">—</div>
+          </div>
+          <div class="score-card">
+            <small>Energy Mix</small>
+            <div id="selEnergy">—</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <div style="flex:1">
+            <div class="panel mini-map">
+              <small class="muted">City Heat (interactive)</small>
+              <div class="map-canvas" id="mapCanvas"></div>
+              <div style="display:flex;gap:8px;margin-top:6px">
+                <div style="display:flex;gap:6px;align-items:center"><div style="width:12px;height:12px;border-radius:4px;background:var(--accent)"></div><small class="muted">High</small></div>
+                <div style="display:flex;gap:6px;align-items:center"><div style="width:12px;height:12px;border-radius:4px;background:#f59e0b"></div><small class="muted">Medium</small></div>
+                <div style="display:flex;gap:6px;align-items:center"><div style="width:12px;height:12px;border-radius:4px;background:var(--danger)"></div><small class="muted">Low</small></div>
+              </div>
+            </div>
+
+            <div class="panel" style="margin-top:12px">
+              <small class="muted">GGS — 12 month trend</small>
+              <canvas id="cityTrend" height="140"></canvas>
+            </div>
+          </div>
+
+          <div style="width:320px">
+            <div class="panel">
+              <h3 style="margin-bottom:8px">Top Insights</h3>
+              <div id="cityInsights"></div>
+            </div>
+            <div class="panel" style="margin-top:12px">
+              <h3 style="margin-bottom:8px">City Rankings</h3>
+              <div id="cityList"></div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // draw map dots
+      const map = document.getElementById('mapCanvas');
+      map.innerHTML='';
+      sampleData.cities.forEach((c,i)=>{
+        const score = computeGGS(c.components);
+        const color = score>70 ? 'var(--accent)' : score>55 ? '#f59e0b' : 'var(--danger)';
+        const dot = document.createElement('div');
+        dot.className='dot';
+        dot.style.left = c.coords[0]+'%';
+        dot.style.top = c.coords[1]+'%';
+        dot.style.background = color;
+        dot.title = `${c.name} — GGS ${score}`;
+        dot.innerText = Math.round(score);
+        dot.onclick = ()=>selectCity(c.id);
+        map.appendChild(dot);
+      });
+
+      // populate city list (ranked)
+      const cityListEl = document.getElementById('cityList');
+      const ranked = sampleData.cities.map(c=>({name:c.name, ggs:computeGGS(c.components)})).sort((a,b)=>b.ggs-a.ggs);
+      cityListEl.innerHTML = ranked.map((r,idx)=>`<div style="display:flex;justify-content:space-between;padding:8px;border-radius:8px;background:${idx<3?'linear-gradient(90deg,#f0fff4,#fff)':'transparent'};margin-bottom:6px"><div>${idx+1}. ${r.name}</div><div style="font-weight:700">${r.ggs}</div></div>`).join('');
+
+      // auto-select top city
+      selectCity(sampleData.cities.reduce((a,b)=>computeGGS(a.components)>computeGGS(b.components)?a:b).id);
+      updateQuickStats();
+    }
+
+    function selectCity(cityId){
+      const city = sampleData.cities.find(c=>c.id===cityId);
+      if(!city) return;
+      document.getElementById('selectedCityName').innerText = city.name;
+      const ggs = computeGGS(city.components);
+      document.getElementById('selectedCityGGS').innerText = `GGS ${ggs}`;
+      document.getElementById('selCarbon').innerText = city.components.carbon;
+      document.getElementById('selEnergy').innerText = city.components.energy;
+
+      // insights
+      const insights = [];
+      if(city.components.carbon>65) insights.push('High carbon intensity — target emission reduction.');
+      if(city.components.energy>75) insights.push('Good renewable energy adoption.');
+      if(city.components.water<50) insights.push('Water-use efficiency improvement recommended.');
+      if(city.components.waste<50) insights.push('Boost municipal recycling & waste segregation.');
+      if(insights.length===0) insights.push('Balanced performance — maintain progress.');
+
+      document.getElementById('cityInsights').innerHTML = insights.map(t=>`<div style="padding:8px;margin-bottom:6px;border-radius:8px;background:linear-gradient(90deg,#fff,#fbfffc)">${t}</div>`).join('');
+
+      // trend chart update
+      const ctx = document.getElementById('cityTrend').getContext('2d');
+      const months = ["Nov","Dec","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct"];
+      if(cityTrendChart) cityTrendChart.destroy();
+      cityTrendChart = new Chart(ctx, {
+        type:'line',
+        data:{
+          labels: months,
+          datasets:[{
+            label:'GGS',
+            data: city.history,
+            fill:true,
+            tension:0.3,
+            borderWidth:2,
+            pointRadius:3,
+            backgroundColor:'rgba(16,163,82,0.08)',
+            borderColor:'rgba(16,163,82,0.9)'
+          }]
+        },
+        options:{
+          plugins:{legend:{display:false}},
+          scales:{y:{min:0,max:100}}
+        }
+      });
+    }
+
+    /***** Industry Dashboard *****/
+    let industryBarChart=null;
+    function renderIndustryDashboard(){
+      const main = document.getElementById('mainPanel');
+      main.innerHTML = `
+        <h2>Industry Dashboard</h2>
+        <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">
+          <div style="flex:1">
+            <small class="muted">Sector</small>
+            <select id="sectorFilter" class="input">
+              <option value="All">All</option>
+            </select>
+          </div>
+          <div style="width:160px">
+            <small class="muted">Sort by</small>
+            <select id="industrySort" class="input">
+              <option value="score">Composite Score</option>
+              <option value="eff">Energy Efficiency</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" style="margin-bottom:12px">
+          <div style="flex:1">
+            <div class="panel">
+              <small class="muted">Sector comparison</small>
+              <canvas id="industryChart" height="140"></canvas>
+            </div>
+          </div>
+          <div style="width:320px">
+            <div class="panel">
+              <h3 style="margin-bottom:8px">Recommendations</h3>
+              <div id="industryRecs"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:12px">
+          <h3 style="margin-bottom:8px">Companies</h3>
+          <div id="industryTable"></div>
+        </div>
+      `;
+
+      // populate filter
+      const sectors = Array.from(new Set(sampleData.industries.map(i=>i.sector)));
+      const filter = document.getElementById('sectorFilter');
+      filter.innerHTML = `<option>All</option>` + sectors.map(s=>`<option>${s}</option>`).join('');
+      filter.onchange = () => redrawIndustry();
+      document.getElementById('industrySort').onchange = () => redrawIndustry();
+
+      redrawIndustry();
+    }
+
+    function industryCompositeScore(ind){
+      // composite: energyEfficiency (0.4), low emission is good (0.3), wasteReuse (0.2), waterRecycle (0.1)
+      return Math.round((ind.energyEfficiency*0.4 + (100 - ind.emission)*0.3 + ind.wasteReuse*0.2 + ind.waterRecycle*0.1)*100)/100;
+    }
+
+    function redrawIndustry(){
+      const sector = document.getElementById('sectorFilter').value;
+      const sortBy = document.getElementById('industrySort').value;
+      let list = sampleData.industries.slice();
+      if(sector !== 'All') list = list.filter(l=>l.sector===sector);
+      list = list.map(l => ({...l, comp: industryCompositeScore(l)}));
+      if(sortBy==='eff') list.sort((a,b)=>b.energyEfficiency - a.energyEfficiency);
+      else list.sort((a,b)=>b.comp - a.comp);
+
+      // draw bar chart - top companies in the current filter
+      const labels = list.map(i=>i.name);
+      const data = list.map(i=>i.comp);
+      const ctx = document.getElementById('industryChart').getContext('2d');
+      if(industryBarChart) industryBarChart.destroy();
+      industryBarChart = new Chart(ctx, {
+        type:'bar',
+        data:{labels, datasets:[{label:'Composite Score', data, borderRadius:6}]},
+        options:{plugins:{legend:{display:false}}, scales:{y:{min:0,max:100}}}
+      });
+
+      // table
+      const tableContainer = document.getElementById('industryTable');
+      tableContainer.innerHTML = `<table><thead><tr><th>Company</th><th>Sector</th><th>Energy Eff</th><th>Emission</th><th>Waste Reuse</th><th>Score</th></tr></thead><tbody>${list.map(it=>`<tr><td>${it.name}</td><td>${it.sector}</td><td>${it.energyEfficiency}</td><td>${it.emission}</td><td>${it.wasteReuse}</td><td style="font-weight:700">${it.comp}</td></tr>`).join('')}</tbody></table>`;
+
+      // recs
+      const recEl = document.getElementById('industryRecs');
+      let recs=[];
+      list.slice(0,3).forEach(it=>{
+        if(it.energyEfficiency < 60) recs.push(`${it.name}: Improve energy efficiency (audit & LED/retrofit).`);
+        if(it.emission > 60) recs.push(`${it.name}: Emission control & cleaner fuels.`);
+        if(it.wasteReuse < 40) recs.push(`${it.name}: Circular economy measures for waste reuse.`);
+      });
+      if(recs.length===0) recs.push('Top performers — continue scaling renewable energy & circular practices.');
+      recEl.innerHTML = recs.map(r=>`<div style="padding:8px;margin-bottom:8px;border-radius:8px;background:linear-gradient(90deg,#fff,#fbfffc)">${r}</div>`).join('');
+      updateQuickStats();
+    }
+
+    /***** Individual Dashboard *****/
+    let personalChart = null;
+    function renderIndividualDashboard(){
+      const main = document.getElementById('mainPanel');
+      main.innerHTML = `
+        <h2>Personal Carbon & GGS Estimator</h2>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+          <div style="flex:1;min-width:320px" class="panel">
+            <h3>Tell us about your habits</h3>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div class="form-row"><label style="width:140px">City</label><select id="indCity" class="input">${sampleData.cities.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</select></div>
+              <div class="form-row"><label style="width:140px">Transport (km/day)</label><input id="km" type="number" min="0" value="20" class="input" /></div>
+              <div class="form-row"><label style="width:140px">Vehicle type</label><select id="veh" class="input"><option value="car">Car</option><option value="bike">Bike</option><option value="public">Public Transport</option></select></div>
+              <div class="form-row"><label style="width:140px">Electricity (units/month)</label><input id="units" type="number" min="0" value="200" class="input" /></div>
+              <div class="form-row"><label style="width:140px">Plastic waste (kg/month)</label><input id="plastic" type="number" min="0" value="3" class="input" /></div>
+              <div style="display:flex;gap:8px"><button id="calcBtn" class="btn">Estimate</button><button id="saveBtn" class="btn" style="background:#0ea5a4">Save to demo</button></div>
+            </div>
+          </div>
+
+          <div style="width:420px" class="panel">
+            <h3>Your Score</h3>
+            <div style="display:flex;gap:10px;align-items:center">
+              <div>
+                <div class="muted">Estimated GGS</div>
+                <div id="personalGgs" class="big-score">—</div>
+                <div id="personalCarbon" class="muted">— kg CO₂/month</div>
+              </div>
+              <div style="flex:1">
+                <small class="muted">Comparison to city average</small>
+                <canvas id="personalChart" height="120"></canvas>
+              </div>
+            </div>
+            <div id="personalTips" style="margin-top:10px"></div>
+          </div>
+        </div>
+        <div class="panel" style="margin-top:12px">
+          <h3>Saved (demo)</h3>
+          <div id="savedList"></div>
+        </div>
+      `;
+
+      document.getElementById('calcBtn').onclick = estimateIndividual;
+      document.getElementById('saveBtn').onclick = saveIndividual;
+      renderSavedList();
+      updateQuickStats();
+    }
+
+    function estimateIndividual(){
+      const cityId = document.getElementById('indCity').value;
+      const km = Number(document.getElementById('km').value) || 0;
+      const veh = document.getElementById('veh').value;
+      const units = Number(document.getElementById('units').value) || 0;
+      const plastic = Number(document.getElementById('plastic').value) || 0;
+
+      // simple emission factors (demo)
+      const factor = veh==='car' ? 0.21 : veh==='bike' ? 0.06 : 0.08; // kg CO2 per km
+      const travelMonthly = Math.round(km * 30 * factor);
+      const electricityCO2 = Math.round(units * 0.82); // kg per unit (varies by grid)
+      const wasteCO2 = Math.round(plastic * 2.5);
+
+      const totalCO2 = travelMonthly + electricityCO2 + wasteCO2;
+
+      // convert to GGS: lower CO2 -> higher subscore; other subcomponents assumed
+      const carbonSub = Math.max(0, Math.min(100, 100 - (totalCO2/10))); // rough mapping
+      const energySub = Math.max(0, Math.min(100, 100 - (units/8)));
+      const wasteSub = Math.max(0, Math.min(100, 100 - (plastic*6)));
+      const waterSub = 65; // baseline
+      const practices = 60;
+
+      const components = { carbon: carbonSub, energy: energySub, waste: wasteSub, water:waterSub, practices };
+      const ggs = computeGGS(components);
+
+      document.getElementById('personalGgs').innerText = ggs;
+      document.getElementById('personalCarbon').innerText = `${totalCO2} kg CO₂/month`;
+
+      // chart compare with city average
+      const city = sampleData.cities.find(c=>c.id===cityId);
+      const cityAvg = computeGGS(city.components);
+      const ctx = document.getElementById('personalChart').getContext('2d');
+      if(personalChart) personalChart.destroy();
+      personalChart = new Chart(ctx, {
+        type:'doughnut',
+        data:{
+          labels:[`You (${ggs})`, `${city.name} avg (${cityAvg})`],
+          datasets:[{data:[ggs, Math.max(0,100-ggs)], backgroundColor:['rgba(16,163,82,0.9)','rgba(16,163,82,0.2)']}]
+        },
+        options:{plugins:{legend:{display:false}}}
+      });
+
+      // tips
+      const tips=[];
+      if(veh==='car') tips.push('Switch to public transport or carpool to reduce transport emissions.');
+      if(units>200) tips.push('Adopt energy saving appliances and LED lighting.');
+      if(plastic>4) tips.push('Reduce single-use plastic; prefer reusable alternatives.');
+      if(ggs>70) tips.push('Great job — consider sharing your footprint badge!');
+      document.getElementById('personalTips').innerHTML = tips.map(t=>`<div style="padding:8px;margin-bottom:6px;border-radius:8px;background:linear-gradient(90deg,#fff,#fbfffc)">${t}</div>`).join('');
+    }
+
+    function saveIndividual(){
+      const ggs = document.getElementById('personalGgs').innerText;
+      if(!ggs || ggs==='—') { alert('Please estimate first.'); return; }
+      const city = document.getElementById('indCity').value;
+      const entry = { id: Date.now(), city, ggs };
+      sampleData.individuals.push(entry);
+      renderSavedList();
+      alert('Saved to demo list.');
+    }
+
+    function renderSavedList(){
+      const el = document.getElementById('savedList');
+      if(!el) return;
+      if(sampleData.individuals.length===0) el.innerHTML = '<div class="muted">No saved entries yet.</div>';
+      else el.innerHTML = sampleData.individuals.map(i=>`<div style="display:flex;justify-content:space-between;padding:8px;border-radius:8px;margin-bottom:6px;background:linear-gradient(90deg,#fff,#fbfffc)"><div>${new Date(i.id).toLocaleString()} · ${i.city}</div><div style="font-weight:700">${i.ggs}</div></div>`).join('');
+    }
+
+    /***** Reset Button (demo) *****/
+    document.getElementById('resetBtn').onclick = ()=> {
+      // regenerate history for cities and clear saved individuals
+      sampleData.cities.forEach(c=> c.history = genHistory(computeGGS(c.components)));
+      sampleData.individuals = [];
+      updateQuickStats();
+      const currentTitle = document.querySelector('#mainPanel h2')?.innerText || '';
+      if(currentTitle.includes('City')) renderCityDashboard();
+      else if(currentTitle.includes('Industry')) renderIndustryDashboard();
+      else if(currentTitle.includes('Personal')) renderIndividualDashboard();
+      alert('Demo data refreshed.');
+    };
+
+    /***** Initial render *****/
+    // default to City view
+    router('city');
+    updateQuickStats();
+
+  </script>
+</body>
+</html>
